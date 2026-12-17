@@ -1,5 +1,5 @@
 ---
-name: kylin-v11-init-deploy
+name: kylin-v11环境部署
 description: 银河麒麟桌面操作系统 V11 通用初始化装机与环境配置 Skill。适用于任意安装材料目录，自动递归扫描全部说明文档、deb 安装包、字体、证书与补丁脚本，严格按用户模式（Normal Mode：KARE 安装、签章容器配置、桌面/系统/联网配置）与维护模式（Maintain Mode：所有宿主 dpkg 包、驱动、系统字体、WiFi 补丁与证书）动态分类，生成专属安装流程.md 与已完成.md 实现跨重启断点续传。
 ---
 
