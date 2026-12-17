@@ -165,21 +165,20 @@ def scan_directory(root: Path, excludes: set[str]) -> dict:
     for k in categories:
         categories[k].sort(key=lambda x: x['rel_path'])
 
-    # 命中已知专项提示（仅辅助提醒，不替代说明文档）
+    # 通用资源汇总提示（按资源类型与本机状态生成，不绑定特定业务包名）
     hints: list[str] = []
-    pkg_names = {d['package'] for d in categories['debs'] if d['package']}
-    if 'qaxbrowser-safe-stable' in pkg_names:
-        hints.append('检测到 qaxbrowser-safe-stable：若宿主机已装旧版，需先卸载再走 KARE 安装')
-    if {'djseal', 'vctkclienthost', 'pnxclienthost'} & pkg_names:
-        hints.append('检测到签章组件 (djseal/vctkclienthost/pnxclienthost)：需严格按 djseal -> vctkclienthost -> pnxclienthost 顺序走 KARE 并执行 setup_seal_kare.sh')
-    if 'com.qianxin.webcheck' in pkg_names:
-        hints.append('检测到 com.qianxin.webcheck（保密检查工具）：维护模式安装前先 killall SystemTool，冲突时清理 info 后 --force-overwrite')
-    if 'wpasupplicant' in pkg_names or categories['certs']:
-        hints.append('检测到 WiFi 补丁或 CA 证书：需在维护模式运行 setup_wifi_maint.sh')
+    deb_count = len(categories['debs'])
+    installed_count = sum(1 for d in categories['debs'] if d['installed_status'] != '未安装')
+    if deb_count:
+        hints.append(f'共发现 {deb_count} 个 DEB 包（其中 {installed_count} 个在本机已有安装记录，请核对升级或卸载冲突策略）')
     if categories['fonts']:
-        hints.append(f'检测到 {len(categories["fonts"])} 个字体文件：需在维护模式运行 setup_fonts_maint.sh')
+        hints.append(f'发现 {len(categories["fonts"])} 个字体文件：请在维护模式运行 setup_fonts_maint.sh 安装并刷新缓存')
+    if categories['certs']:
+        hints.append(f'发现 {len(categories["certs"])} 个证书文件：如用于企业无线认证，请在维护模式运行 apply_cert_ssl_maint.sh')
     if ai_txts:
-        hints.append(f'检测到麒灵 AI 配置文本 ({", ".join(ai_txts)})：可在用户模式运行 setup_kylin_ai.py')
+        hints.append(f'发现包含 AI 模型字段的配置文本 ({", ".join(ai_txts)})：可在用户模式运行 setup_kylin_ai.py')
+    if categories['archives_other']:
+        hints.append(f'发现 {len(categories["archives_other"])} 个归档/其他安装包：请对照说明文档确认是否需要解压或作为卸载工具备用')
 
     return {
         'root': str(root),
@@ -223,7 +222,7 @@ def print_report(data: dict) -> None:
         print(f"  - {item['rel_path']}")
 
     if data['hints']:
-        print("\n[命中已知专项提示]")
+        print("\n[资源汇总提示]")
         for h in data['hints']:
             print(f"  * {h}")
 

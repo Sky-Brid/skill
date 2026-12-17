@@ -1,17 +1,29 @@
 # 用户模式后期配置、激活注册与收尾通用指南
 
-回到用户模式（`mm-cli -s` 确认为 `Normal Mode`）并复验维护模式安装的软件包、字体与证书持久化无误后，对照本次扫描到的说明文档，按以下通用框架完成收尾：
+回到用户模式（`mm-cli -s` 确认为 `Normal Mode`）后，对照本次扫描到的说明文档，按以下通用框架完成复验与收尾：
+
+---
+
+## 零、维护变更持久化一键复验（阶段三第一步）
+
+1. **优先运行通用只读验收脚本**（替代手敲多条分散命令）：
+   ```bash
+   bash "<SKILL_DIR>/scripts/verify_deploy.sh" "<材料目录>"
+   ```
+   - 可按需追加 `--expect-kysec-off`、`--expect-scale <倍率>` 或 `--manifest "<清单路径>"`（若 `<材料目录>/部署记录/verify_manifest.json` 存在会自动加载）。
+2. **仅针对异常项处理**：只处理报告中标为 `FAIL` 或 `WARN` 的项目（严格遵守最多 2 次诊断/重试的止损红线），不要再逐包手敲 `dpkg-query` / `fc-list` / `systemctl` 重复排查。
+3. 如有因宿主机只读延后的 KARE 包，在确认宿主机旧版已卸载后调用 `install_kare_pkg.sh` 补装。
 
 ---
 
 ## 一、AI 助手配置（若材料中包含 AI 配置说明）
 
-1. **优先脚本配置**：直接传入材料目录（脚本会自动递归查找包含提供商、模型、API 地址与密钥的 txt）：
+1. **优先脚本配置**：直接传入材料目录（脚本会自动递归查找包含提供商、模型、API 地址与密钥的 txt；**必须使用系统 `/usr/bin/python3`**，避免虚拟环境缺少 `gi`）：
    ```bash
-   python3 "<SKILL_DIR>/scripts/setup_kylin_ai.py" "<材料目录>"
+   /usr/bin/python3 -B "<SKILL_DIR>/scripts/setup_kylin_ai.py" "<材料目录>"
    ```
    - **安全要求**：严禁将 API 密钥明文写入 `已完成.md` 或公开聊天记录。
-2. **人工兜底**：若本机 `kylin-ai-runtime` D-Bus 未就绪，按扫描到的配置 txt 在桌面右下角 **麒灵 AI → 添加云端模型 → 自定义模型** 中手动填入。
+2. **人工兜底**：若本机 `kylin-ai-runtime` D-Bus 未就绪，或脚本输出 `[需转人工]`（例如新版系统已废弃旧版 `ConfigService` 接口并返回 `AI_COMMON_RUNTIME_OUTDATED`），**立即停止自动化排查（严禁逆向 D-Bus 协议）**，在 `已完成.md` 中标记 `[待人工]`，改由用户在桌面右下角 **麒灵 AI → 添加云端模型 → 自定义模型** 中对照扫描到的配置 txt 手动填入。
 
 ---
 

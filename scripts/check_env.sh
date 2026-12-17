@@ -20,7 +20,7 @@ echo "=========================================="
 echo "材料目录: $MATERIAL_DIR"
 echo "当前用户: $(id -un) (UID=$(id -u))"
 echo "主机名: $(hostname 2>/dev/null || echo '未知')"
-echo "架构: $(uname -m)"
+echo "架构: $(uname -m) (DPKG 架构: $(dpkg --print-architecture 2>/dev/null || echo '未知'))"
 
 if [[ -f /etc/os-release ]]; then
     # shellcheck disable=SC1091
@@ -28,14 +28,18 @@ if [[ -f /etc/os-release ]]; then
     echo "系统版本: ${PRETTY_NAME:-${NAME:-未知}} (${VERSION_ID:-})"
 fi
 
-D3000_DETECTED="否"
-for f in /sys/class/dmi/id/product_name /proc/device-tree/model /proc/cpuinfo; do
-    if [[ -r "$f" ]] && grep -qiE 'D[- ]?3000\b' "$f" 2>/dev/null; then
-        D3000_DETECTED="是 ($f)"
-        break
-    fi
-done
-echo "D3000 硬件识别: $D3000_DETECTED"
+HW_MODEL="未识别"
+if [[ -r /sys/class/dmi/id/product_name ]]; then
+    RAW_MODEL="$(tr -d '\0' < /sys/class/dmi/id/product_name | xargs || true)"
+    [[ -n "$RAW_MODEL" ]] && HW_MODEL="$RAW_MODEL"
+elif [[ -r /proc/device-tree/model ]]; then
+    RAW_MODEL="$(tr -d '\0' < /proc/device-tree/model | xargs || true)"
+    [[ -n "$RAW_MODEL" ]] && HW_MODEL="$RAW_MODEL"
+elif command -v lscpu >/dev/null 2>&1; then
+    RAW_MODEL="$(lscpu 2>/dev/null | awk -F: '/Model name|型号名称/ {gsub(/^[ \t]+/, "", $2); print $2; exit}' || true)"
+    [[ -n "$RAW_MODEL" ]] && HW_MODEL="$RAW_MODEL"
+fi
+echo "硬件机型: $HW_MODEL"
 
 echo ""
 echo "--- 1. 系统运行模式 (mm-cli -s) ---"
@@ -70,15 +74,8 @@ else
 fi
 
 echo ""
-echo "--- 4. 宿主机包库与旧版奇安信浏览器检测 ---"
-if command -v dpkg-query >/dev/null 2>&1; then
-    QAX_OUT="$(dpkg-query -W -f='${Package}\t${db:Status-Status}\t${Version}\n' 'qaxbrowser*' 2>/dev/null || true)"
-    if [[ -n "$QAX_OUT" ]]; then
-        echo "检测到宿主机奇安信浏览器包:"
-        echo "$QAX_OUT"
-    else
-        echo "宿主机未安装 qaxbrowser* 包"
-    fi
+echo "--- 4. 宿主机包库完整性检测 (dpkg --audit) ---"
+if command -v dpkg >/dev/null 2>&1; then
     AUDIT_OUT="$(dpkg --audit 2>&1 || true)"
     if [[ -n "$AUDIT_OUT" ]]; then
         echo "[警告] dpkg --audit 发现异常:"

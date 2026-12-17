@@ -13,7 +13,7 @@
    - 明确写明“使用 `dpkg` 安装”、“进入维护模式 `mm-cli -o`” → **维护模式（Maintain Mode）**。
 2. **按资源类型默认归属**：
    - **字体文件**（`.ttf` / `.otf` / `.ttc`）→ **维护模式**（通过 `setup_fonts_maint.sh` 安装到系统字体目录并 `fc-cache`）。
-   - **WiFi 补丁（`wpasupplicant`）、SSL 策略脚本、CA 证书** → **维护模式**（通过 `setup_wifi_maint.sh` 部署到 `/opt/` 与 `/usr/lib/ssl/openssl.cnf`）。
+   - **WiFi 补丁、SSL 策略脚本、CA 证书** → **维护模式**（`.deb` 补丁包通过 `install_dpkg_pkg.sh` 安装，证书与 SSL 兼容通过 `apply_cert_ssl_maint.sh` 部署到 `/opt/` 与 `/usr/lib/ssl/openssl.cnf`）。
    - **硬件驱动**（打印机、扫描仪、显卡、声卡等 `.deb`）→ **维护模式**（`dpkg -i`）。
    - **系统安全/管控/办公类宿主机 `.deb`**（如终端安全、准入客户端、保密检查、WPS 等需写入 `/opt`、`/etc`、`/usr` 或注册系统服务的包）→ **维护模式**（`dpkg -i`）。
    - **桌面/用户级配置**（安全中心关闭、缩放、昵称、AI 模型、软件激活/授权、连接 WiFi、清理桌面与历史记录；**修改用户密码不支持自动执行，需由用户自行修改**）→ **用户模式**。
@@ -25,9 +25,9 @@
 
 ## 二、架构与兼容性门禁
 
-安装任何 `.deb` 前，先核对 `scan_materials.py` 输出的 `Architecture` 与本机 `uname -m`：
-- 本机为 `aarch64` 时，仅允许安装 `arm64` 或 `all` 架构的包；
-- 若出现 `amd64` / `x86_64` / `loongarch64` / `mips64el` 等异构包，**立即阻断并报告给用户**，不得强行安装。
+安装任何 `.deb` 前，通过 `dpkg --print-architecture` 获取本机 DPKG 架构，并与 `scan_materials.py` 输出的 `Architecture` 动态比对：
+- 仅允许安装与本机 `dpkg --print-architecture` 一致或标记为 `all` 的软件包；
+- 若架构不匹配（例如在 `arm64` 机器上遇到 `amd64` / `loong64` 包），**立即阻断并报告给用户**，不得强行安装。
 
 ---
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """从麒灵 AI 配置 txt（或材料目录自动发现）解析参数并通过本机 D-Bus 接口添加自定义模型。"""
 import argparse
 import os
@@ -179,11 +179,27 @@ def main() -> int:
         if ok:
             print('[完成] 麒麟 AI 自定义模型已通过本地 D-Bus 接口添加成功。')
             return 0
-        print('[失败] 接口返回 False，请检查麒麟 AI 客户端。', file=sys.stderr)
+        print('[需转人工] 接口返回 False，请勿继续排查，改由桌面人工配置：', file=sys.stderr)
+        print('  1. 点击桌面右下角 麒灵AI -> 添加云端模型 -> 自定义模型', file=sys.stderr)
+        print(f'  2. 对照文件 {cfg_file} 填入提供商、模型名称、API 地址与 API 密钥。', file=sys.stderr)
+        return 2
+    except ModuleNotFoundError as exc:
+        if 'gi' in str(exc):
+            print(f'[错误] 当前 Python 解释器 ({sys.executable}) 缺少系统 python3-gi 模块。', file=sys.stderr)
+            print(f'请改用系统 Python 执行：/usr/bin/python3 -B "{Path(__file__).resolve()}" "{args.config_path}"', file=sys.stderr)
+            return 1
+        print(f'[需转人工] 缺少依赖模块 ({exc})，请改用桌面人工配置：')
+        print('  1. 点击桌面右下角 麒灵AI -> 添加云端模型 -> 自定义模型')
+        print(f'  2. 对照文件 {cfg_file} 填入提供商、模型名称、API 地址与 API 密钥。')
         return 2
     except Exception as exc:
-        print(f'[提示] 自动调用麒麟 AI D-Bus 失败 ({type(exc).__name__}: {exc})。')
-        print('请改用桌面人工配置：')
+        err_text = str(exc)
+        deprecated_markers = ('AI_COMMON_RUNTIME_OUTDATED', 'ModelConfigurationV2', 'ConfigService')
+        if any(marker in err_text for marker in deprecated_markers) and '废弃' in err_text or 'AI_COMMON_RUNTIME_OUTDATED' in err_text:
+            print(f'[需转人工] 当前系统 kylin-ai-runtime 已废弃旧版 ConfigService D-Bus 接口 ({err_text})。')
+        else:
+            print(f'[需转人工] 自动调用麒麟 AI D-Bus 失败 ({type(exc).__name__}: {err_text})。')
+        print('[止损提示] 请勿进行 D-Bus Introspect 或底层逆向排查，立即在 已完成.md 中标记 [待人工] 并改用桌面人工配置：')
         print('  1. 点击桌面右下角 麒灵AI -> 添加云端模型 -> 自定义模型')
         print(f'  2. 对照文件 {cfg_file} 填入提供商、模型名称、API 地址与 API 密钥。')
         return 2

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 用户模式桌面与用户配置脚本：UKUI 200%缩放、账户显示昵称、清理 WPS 最近文档记录
+# 用户模式桌面与用户配置脚本：UKUI 缩放（支持任意倍率）、账户显示昵称、清理 WPS 最近文档记录
 usage() {
     cat <<EOF
 用法:
-  bash $0 scale [--force]          设置 UKUI 200% 缩放（默认仅在 D3000 硬件执行）
-  bash $0 nickname "<真实姓名>"     修改当前用户显示昵称（不改登录名）
-  bash $0 clean-wps-history        清理当前用户 WPS 本地最近文件记录（先备份）
+  bash $0 scale [倍率] [--match-model <关键词>]  设置 UKUI 缩放（默认倍率 2.0，支持 0.5~3.0）
+  bash $0 nickname "<真实姓名>"                   修改当前用户显示昵称（不改登录名）
+  bash $0 clean-wps-history                      清理当前用户 WPS 本地最近文件记录（先备份）
 EOF
     exit 1
 }
@@ -16,31 +16,84 @@ if [[ $# -lt 1 ]]; then
     usage
 fi
 
+if [[ "$EUID" -eq 0 ]]; then
+    echo "[错误] 请以当前普通桌面用户身份运行本脚本，严禁加 sudo（否则会修改 root 而非桌面用户配置）！" >&2
+    exit 1
+fi
+
 SUBCMD="$1"
 shift
 
 case "$SUBCMD" in
     scale)
-        FORCE="${1:-}"
-        D3000_FOUND=0
-        for f in /sys/class/dmi/id/product_name /proc/device-tree/model /proc/cpuinfo; do
-            if [[ -r "$f" ]] && grep -qiE 'D[- ]?3000\b' "$f" 2>/dev/null; then
-                D3000_FOUND=1
-                break
-            fi
+        SCALE_VAL="2.0"
+        MATCH_MODEL=""
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --match-model)
+                    MATCH_MODEL="${2:-}"
+                    [[ -n "$MATCH_MODEL" ]] || usage
+                    shift 2
+                    ;;
+                --force)
+                    # 兼容旧参数
+                    shift
+                    ;;
+                *)
+                    SCALE_VAL="$1"
+                    shift
+                    ;;
+            esac
         done
-        if [[ "$D3000_FOUND" -eq 0 && "$FORCE" != "--force" ]]; then
-            echo "[错误] 未检测到 D3000 硬件。如确需设置 200% 缩放，请加 --force 参数。" >&2
+
+        # 校验倍率范围并计算整数缩放（gdk-scale / qt-scale-factor 为整型）
+        INT_SCALE="$(python3 -B - "$SCALE_VAL" <<'PY'
+import sys
+try:
+    v = float(sys.argv[1])
+except ValueError:
+    sys.exit(1)
+if not (0.0 < v <= 3.0):
+    sys.exit(1)
+print(max(1, int(v + 0.5)))
+PY
+        )" || {
+            echo "[错误] 非法缩放倍率 '$SCALE_VAL'（仅支持 0.0 < 倍率 <= 3.0）。" >&2
             exit 1
+        }
+
+        if [[ -n "$MATCH_MODEL" ]]; then
+            MODEL_FOUND=0
+            for f in /sys/class/dmi/id/product_name /proc/device-tree/model /proc/cpuinfo; do
+                if [[ -r "$f" ]] && grep -qiF "$MATCH_MODEL" "$f" 2>/dev/null; then
+                    MODEL_FOUND=1
+                    break
+                fi
+            done
+            if [[ "$MODEL_FOUND" -eq 0 ]]; then
+                echo "[跳过] 本机未匹配到机型关键词 '$MATCH_MODEL'，跳过缩放设置。"
+                exit 0
+            fi
         fi
-        gsettings set org.ukui.SettingsDaemon.plugins.xsettings scaling-factor 2.0
-        gsettings set org.ukui.session gdk-scale 2
-        gsettings set org.ukui.session qt-scale-factor 2
+
+        gsettings set org.ukui.SettingsDaemon.plugins.xsettings scaling-factor "$SCALE_VAL"
+        gsettings set org.ukui.session gdk-scale "$INT_SCALE"
+        gsettings set org.ukui.session qt-scale-factor "$INT_SCALE"
+        S1="$(gsettings get org.ukui.SettingsDaemon.plugins.xsettings scaling-factor)"
+        S2="$(gsettings get org.ukui.session gdk-scale)"
+        S3="$(gsettings get org.ukui.session qt-scale-factor)"
         echo "缩放回读结果："
-        echo "  scaling-factor: $(gsettings get org.ukui.SettingsDaemon.plugins.xsettings scaling-factor)"
-        echo "  gdk-scale:      $(gsettings get org.ukui.session gdk-scale)"
-        echo "  qt-scale-factor:$(gsettings get org.ukui.session qt-scale-factor)"
-        echo "[完成] 200% 缩放已设置，部分应用需重新登录后生效。"
+        echo "  scaling-factor: $S1"
+        echo "  gdk-scale:      $S2"
+        echo "  qt-scale-factor:$S3"
+        python3 -B - "$SCALE_VAL" "$INT_SCALE" "$S1" "$S2" "$S3" <<'PY'
+import sys
+want_f, want_i = float(sys.argv[1]), int(sys.argv[2])
+got_f, got_i1, got_i2 = float(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
+if abs(got_f - want_f) > 1e-6 or got_i1 != want_i or got_i2 != want_i:
+    sys.exit(1)
+PY
+        echo "[完成] UKUI 缩放 ($SCALE_VAL) 已设置并核验，部分应用需重新登录后生效。"
         ;;
 
     nickname)
