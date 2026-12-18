@@ -36,7 +36,7 @@ description: 银河麒麟桌面操作系统 V11 通用初始化装机与环境�
    | 维护模式系统字体 | `sudo bash "<SKILL_DIR>/scripts/setup_fonts_maint.sh" "<材料目录>"` | 自动安装并刷新 `fc-cache` + `fc-list` 校验 |
    | 麒灵 AI 自定义模型 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/setup_kylin_ai.py" --provider "<提供商>" --model "<模型>" --url "<API地址>" --key "<API密钥>"` | 使用系统 Python 和 `ModelConfigurationV2` 完成参数校验、添加、回读及真实模型测试；仅 `[模型回复正常]` 可记为全部通过（严禁将明文密钥写入文档或日志） |
    | WPS Office 激活 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/wps_license.py" --stdin`（或 `--key "<25位序列号>"`） | **严禁加 `sudo`**；阶段三（用户模式）装完 WPS 后执行；自动校验 `WPS`/`WPP`/`ET` 状态并复验，仅 `[核验通过]` 可记为完成；严禁将明文序列号写入文档或日志 |
-   | 数科 OFD 激活 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --env "<ENV>" --stdin`（或 `--key "<25位注册码>"`） | **严禁加 `sudo`**；用户模式桌面会话执行，`--env` 填 KARE 环境名（如 `v10sp1`）；仅 `[核验通过]` 可记为完成；严禁将明文注册码写入文档或日志 |
+   | 数科 OFD 激活 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --stdin`（可选 `--env "<ENV>"` / `--key "<25位注册码>"`） | **严禁加 `sudo`**；用户模式桌面会话执行，自动识别 KARE 中任意版本数科 OFD（多环境时用 `--env` 指定）；仅 `[核验通过]` 可记为完成；严禁将明文注册码写入文档或日志 |
    | 阶段三总复验 / 独立验收 | `bash "<SKILL_DIR>/scripts/verify_deploy.sh" "<材料目录>"` | 阶段三回到用户模式后**必须优先运行一次**完成持久化总复验（支持独立人工运行，严禁手敲零散复验命令反复排查） |
 
 5. **严禁“假成功”与越权绕过**：

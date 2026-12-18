@@ -13,14 +13,16 @@ from suwell_reader import check_desktop_reader, license_path, reader_status
 
 
 def activate(env, code):
-    check_desktop_reader(env)
-    license_file = license_path(env)
+    reader = check_desktop_reader(env)
+    print(f'数科 OFD：{reader.package} {reader.version}（KARE 环境：{reader.env}）')
+    license_file = license_path(reader.env)
     # 首次启动会初始化用户配置；已有有效授权直接通过。
-    if reader_status() == 0:
+    if reader_status(reader) == 0:
         print('[核验通过] 数科 OFD 已激活 (result=0)')
         return
     if license_file.exists():
         raise ValueError('存在未通过核验的许可证，请先核对原授权')
+    code = code.strip().replace('-', '')
     if not re.fullmatch(r'[A-Za-z0-9]{25}', code):
         raise ValueError('注册码必须是25位字母和数字')
 
@@ -38,7 +40,7 @@ def activate(env, code):
     try:
         os.chmod(config, 0o600)
         config.write_bytes(updated)
-        if reader_status() != 0 or not license_file.is_file() or not license_file.stat().st_size:
+        if reader_status(reader) != 0 or not license_file.is_file() or not license_file.stat().st_size:
             raise ValueError('数科未生成有效许可证')
     finally:
         # 启动后保留应用生成的其他设置，并还原两个临时预置字段。
@@ -50,16 +52,15 @@ def activate(env, code):
         config.write_bytes(current)
         os.chmod(config, mode)
 
-    if reader_status() != 0:
+    if reader_status(reader) != 0:
         raise ValueError('数科激活后重新启动复验未通过')
     print('[核验通过] 数科 OFD 已激活 (result=0)')
-
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', nargs='?', choices=['activate'], default='activate')
-    parser.add_argument('--env', required=True)
+    parser.add_argument('--env', help='KARE 环境名（可选，不传时自动从 kare -l 识别）')
     inputs = parser.add_mutually_exclusive_group()
     inputs.add_argument('--key')
     inputs.add_argument('--stdin', action='store_true')

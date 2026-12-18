@@ -55,17 +55,17 @@
        - 交互无回显输入：不带 `--key` / `--stdin` 直接运行脚本后按提示输入。
      - **验收与兜底**：若已激活或激活后复验通过，输出 `[核验通过] WPS、WPP、ET 已激活`（退出码 `0`）；若输出 `[需转人工]`（退出码 `1`），按止损规则记录并在 WPS 客户端人工激活。
    - **数科 OFD 激活（`suwell_license.py`）**：
-     - **适用条件**：用户模式（`Normal Mode`）当前桌面会话下、已在 KARE 环境中安装数科 OFD；**严禁加 `sudo`**（脚本需读写当前用户 `~/.config/suwellreader/readerconfig.ini` 并校验桌面会话）；`--env` 必填，需与安装数科 OFD 的 KARE 环境名一致（可通过 `kare -E` 查看）。
+     - **适用条件**：用户模式（`Normal Mode`）当前桌面会话下、已在任意 KARE 环境中安装数科 OFD（不限固定版本号）；**严禁加 `sudo`**（脚本需读写当前用户 `~/.config/suwellreader/readerconfig.ini` 并校验桌面会话）；`--env` 为可选参数，默认自动从 `kare -l` 识别，仅当存在多个 KARE 环境安装数科时需通过 `--env` 指定。
      - **调用方式**（必须使用系统 `/usr/bin/python3`）：
        - 推荐通过标准输入传入（避免明文注册码暴露）：
          ```bash
-         printf '%s\n' "$SUWELL_KEY" | /usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --env "<KARE环境名>" --stdin
+         printf '%s\n' "$SUWELL_KEY" | /usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --stdin
          ```
-       - 直接传参（25 位纯字母数字，不含连字符）：
+       - 直接传参（25 位字母数字，支持带连字符 `-`；如多环境可追加 `--env "<KARE环境名>"`）：
          ```bash
-         /usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --env "<KARE环境名>" --key "<25位注册码>"
+         /usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --key "<25位注册码>"
          ```
-       - 交互无回显输入：仅传 `--env "<KARE环境名>"`，不传 `--key` / `--stdin`，运行后按提示输入。
+       - 交互无回显输入：不传 `--key` / `--stdin`（必要时加 `--env "<KARE环境名>"`），运行后按提示输入。
      - **验收与兜底**：脚本会自动校验现有授权、首次激活并在激活后还原临时预置字段并重启复验；输出 `[核验通过] 数科 OFD 已激活 (result=0)`（退出码 `0`）才可记为通过；若输出 `[需转人工]`（退出码 `1`，例如存在未通过核验的旧许可证需先核对原授权），按止损规则转人工处理。
    - **安全要求**：严禁将 WPS 序列号或数科注册码明文写入 `安装流程.md`、`已完成.md` 或公开聊天记录。
 2. **联网授权与系统激活**：
