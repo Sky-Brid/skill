@@ -34,7 +34,9 @@ description: 银河麒麟桌面操作系统 V11 通用初始化装机与环境�
    | 维护模式证书部署与 SSL 兼容 | `sudo bash "<SKILL_DIR>/scripts/apply_cert_ssl_maint.sh" [--cert <证书>] [--dest /opt] [--low-ssl]` | **阶段二**完成；WiFi `.deb` 补丁包直接走 `install_dpkg_pkg.sh` |
    | 维护模式 dpkg 装包 | `sudo bash "<SKILL_DIR>/scripts/install_dpkg_pkg.sh" "<DEB>"` | **严格串行**、大包命令超时设 ≥ 180–300s |
    | 维护模式系统字体 | `sudo bash "<SKILL_DIR>/scripts/setup_fonts_maint.sh" "<材料目录>"` | 自动安装并刷新 `fc-cache` + `fc-list` 校验 |
-   | 麒灵 AI 自定义模型 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/setup_kylin_ai.py" "<材料目录>"` | 必须使用系统 `/usr/bin/python3`（避免虚拟环境缺少 `gi`）；若返回需转人工，立即停止排查并转人工 |
+   | 麒灵 AI 自定义模型 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/setup_kylin_ai.py" --provider "<提供商>" --model "<模型>" --url "<API地址>" --key "<API密钥>"` | 使用系统 Python 和 `ModelConfigurationV2` 完成参数校验、添加、回读及真实模型测试；仅 `[模型回复正常]` 可记为全部通过（严禁将明文密钥写入文档或日志） |
+   | WPS Office 激活 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/wps_license.py" --stdin`（或 `--key "<25位序列号>"`） | **严禁加 `sudo`**；阶段三（用户模式）装完 WPS 后执行；自动校验 `WPS`/`WPP`/`ET` 状态并复验，仅 `[核验通过]` 可记为完成；严禁将明文序列号写入文档或日志 |
+   | 数科 OFD 激活 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --env "<ENV>" --stdin`（或 `--key "<25位注册码>"`） | **严禁加 `sudo`**；用户模式桌面会话执行，`--env` 填 KARE 环境名（如 `v10sp1`）；仅 `[核验通过]` 可记为完成；严禁将明文注册码写入文档或日志 |
    | 阶段三总复验 / 独立验收 | `bash "<SKILL_DIR>/scripts/verify_deploy.sh" "<材料目录>"` | 阶段三回到用户模式后**必须优先运行一次**完成持久化总复验（支持独立人工运行，严禁手敲零散复验命令反复排查） |
 
 5. **严禁“假成功”与越权绕过**：
@@ -85,6 +87,6 @@ bash "<SKILL_DIR>/scripts/check_env.sh" "<材料目录>"
 - **标准路径（当前为 `Normal Mode`）**：
   1. **阶段一（用户模式）**：安全中心关闭与核验 → 桌面/用户设置（`setup_system_user.sh`）→ 逐包调用 `install_kare_pkg.sh` 安装全部 KARE 包 → 如材料有容器内驱动/配置补丁，由智能体通读说明后调用 `inject_kare_files.sh` 注入并按说明配置宿主机 `udev`/服务 → 更新 `已完成.md` → **请用户亲自执行 `sudo mm-cli -o` 并重启**。
   2. **阶段二（维护模式）**：核对 `mm-cli -s` 为 `Maintain Mode` →（如有）卸载宿主机冲突旧包 → **串行**调用 `install_dpkg_pkg.sh`（大包设长超时 ≥ 180–300s）安装全部宿主机包（含 WiFi 补丁包）→ 如材料有证书或明确需要降低 SSL 等级，调用 `apply_cert_ssl_maint.sh` → 如有字体则运行 `setup_fonts_maint.sh` → 更新 `已完成.md` → **请用户亲自执行 `sudo mm-cli -c -a` 并重启**。
-  3. **阶段三（回到用户模式）**：先运行 `bash "<SKILL_DIR>/scripts/verify_deploy.sh" "<材料目录>"` 完成阶段二维护变更与容器/服务持久化总复验，仅针对报告中的 `FAIL`/`WARN` 项按止损红线处理 → 如有延后 KARE 包在此调用 `install_kare_pkg.sh` 补装 → 按 [用户模式后期配置与收尾](references/manual-post-steps.md) 完成 AI 配置（`setup_kylin_ai.py`）、激活、联网注册、外设实测与清理收尾。
+  3. **阶段三（回到用户模式）**：先运行 `bash "<SKILL_DIR>/scripts/verify_deploy.sh" "<材料目录>"` 完成阶段二维护变更与容器/服务持久化总复验，仅针对报告中的 `FAIL`/`WARN` 项按止损红线处理 → 如有延后 KARE 包在此调用 `install_kare_pkg.sh` 补装 → 按 [用户模式后期配置与收尾](references/manual-post-steps.md) 完成 AI 配置（`setup_kylin_ai.py`）、激活（`wps_license.py` / `suwell_license.py`）、联网注册、外设实测与清理收尾。
 - **加速路径（开工时已处于 `Maintain Mode`）**：
   - 可先执行**阶段二（维护模式）** → 请用户执行 `sudo mm-cli -c -a` 重启回到用户模式 → 合并执行**阶段一 + 阶段三**（减少一次重启）。

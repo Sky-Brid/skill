@@ -572,8 +572,8 @@ else:
 _, rn = run_out(['busctl', '--system', 'get-property', 'org.freedesktop.Accounts', f'/org/freedesktop/Accounts/User{desktop_uid}', 'org.freedesktop.Accounts.User', 'RealName'])
 log('INFO', f'桌面账户 (UID={desktop_uid}) 显示名: {rn}', 'desktop')
 
-ai_sock = Path('/tmp/.kylin-ai-runtime-unix') / str(desktop_uid) / 'config.sock'
-log('INFO', f'麒麟 AI Runtime 套接字 ({ai_sock}): {"已就绪" if ai_sock.is_socket() else "未运行"}', 'desktop')
+ai_sock = Path('/run/user') / str(desktop_uid) / 'kylin-ai-runtime/model_config_v2.sock'
+log('INFO', f'麒麟 AI ModelConfigurationV2 套接字 ({ai_sock}): {"已就绪" if ai_sock.is_socket() else "未运行"}', 'desktop')
 
 done_f = material_dir / '部署记录' / '已完成.md'
 if done_f.is_file():
