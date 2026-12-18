@@ -5,7 +5,7 @@ set -euo pipefail
 usage() {
     cat <<EOF
 用法:
-  bash $0 scale [倍率] [--match-model <关键词>]  设置 UKUI 缩放（默认倍率 2.0，支持 0.5~3.0）
+  bash $0 scale [倍率] [--match-model <关键词>]  设置 UKUI 缩放（默认 2.0，0 < 倍率 <= 3.0，150% 传 1.5）
   bash $0 nickname "<真实姓名>"                   修改当前用户显示昵称（不改登录名）
   bash $0 clean-wps-history                      清理当前用户 WPS 本地最近文件记录（先备份）
 EOF

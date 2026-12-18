@@ -28,7 +28,8 @@ description: 银河麒麟桌面操作系统 V11 通用初始化装机与环境�
    | 场景 | 必须调用的脚本 | 关键约束 |
    |---|---|---|
    | 环境巡检与全量扫描 | `bash "<SKILL_DIR>/scripts/check_env.sh" "<材料目录>"` | 禁止跳过直接估算清单 |
-   | 桌面缩放 / 昵称 / WPS清理 | `bash "<SKILL_DIR>/scripts/setup_system_user.sh" ...` | **严禁加 `sudo`**（否则改到 root） |
+   | 桌面缩放 | `bash "<SKILL_DIR>/scripts/setup_system_user.sh" scale [倍率] [--match-model "<机型关键词>"]` | **勿用 `sudo`**。倍率大于 0 且不超过 3，省略时默认为 `2.0`。150% 传 `1.5`，200% 传 `2.0`。|
+   | 修改当前账户显示昵称 | `bash "<SKILL_DIR>/scripts/setup_system_user.sh" nickname "<显示姓名>"` | **勿用 `sudo`**。姓名必填，用引号包成一个参数，不能含 `:`、`/` 或 `\`。登录名和主机名保持不变 |
    | KARE 软件包安装 | `sudo bash "<SKILL_DIR>/scripts/install_kare_pkg.sh" "<ENV>" "<DEB>"` | 自动规避中文路径坑并校验宿主冲突与 `kare -l` |
    | KARE 容器内文件注入（如签章补丁） | `bash "<SKILL_DIR>/scripts/inject_kare_files.sh" --pkg <包名> --copy "<源文件>:<容器路径>"` | 智能体读说明后按需在宿主机配置 `udev` 与停用服务；脚本负责 OverlayFS/`kare inspect` + SHA-256 验收 |
    | 维护模式证书部署与 SSL 兼容 | `sudo bash "<SKILL_DIR>/scripts/apply_cert_ssl_maint.sh" [--cert <证书>] [--dest /opt] [--low-ssl]` | **阶段二**完成；WiFi `.deb` 补丁包直接走 `install_dpkg_pkg.sh` |
@@ -38,6 +39,19 @@ description: 银河麒麟桌面操作系统 V11 通用初始化装机与环境�
    | WPS Office 激活 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/wps_license.py" --stdin`（或 `--key "<25位序列号>"`） | **严禁加 `sudo`**；阶段三（用户模式）装完 WPS 后执行；自动校验 `WPS`/`WPP`/`ET` 状态并复验，仅 `[核验通过]` 可记为完成；严禁将明文序列号写入文档或日志 |
    | 数科 OFD 激活 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/suwell_license.py" --stdin`（可选 `--env "<ENV>"` / `--key "<25位注册码>"`） | **严禁加 `sudo`**；用户模式桌面会话执行，自动识别 KARE 中任意版本数科 OFD（多环境时用 `--env` 指定）；仅 `[核验通过]` 可记为完成；严禁将明文注册码写入文档或日志 |
    | 阶段三总复验 / 独立验收 | `bash "<SKILL_DIR>/scripts/verify_deploy.sh" "<材料目录>"` | 阶段三回到用户模式后**必须优先运行一次**完成持久化总复验（支持独立人工运行，严禁手敲零散复验命令反复排查） |
+   | 奇安信浏览器授权地址预置 | `/usr/bin/python3 -B "<SKILL_DIR>/scripts/qax_browser_license.py" --url "<本次材料中的授权服务器根地址>"` | 安装后在用户模式以目标桌面用户执行，可离线。回读一致记录「地址已预置，待联网验收」。连接企业网络后启动浏览器，在关于页核实许可 |
+
+   **阶段一桌面设置示例**　以目标用户登录桌面后，按本次材料或用户指定的值执行。以下两种缩放方式按需选一种，姓名未提供时先向用户确认，勿直接套用示例。
+
+   ```bash
+   # 将当前用户的桌面缩放设为 150%
+   bash "<SKILL_DIR>/scripts/setup_system_user.sh" scale 1.5
+
+   # 将当前账户的显示昵称设为张三
+   bash "<SKILL_DIR>/scripts/setup_system_user.sh" nickname "张三"
+   ```
+
+   缩放验收时，`scaling-factor` 应与输入倍率一致，`gdk-scale` 和 `qt-scale-factor` 取四舍五入后的整数，最小为 1。例如 `1.5` 对应的三项回读值为 `1.5、2、2`。机型不匹配时脚本会输出 `[跳过]` 并返回 0，应记录为跳过。部分应用需重新登录后生效。修改昵称后，核对脚本回读的 `RealName` 与指定姓名一致再记录完成。
 
 5. **严禁“假成功”与越权绕过**：
    - **严禁**在宿主机直接执行 `test.sh` 或 `mount -o remount,rw /`。
